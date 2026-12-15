@@ -1,0 +1,71 @@
+name: Build Eghatha APK
+
+# يبني APK «إغاثة» بنفس الـpipeline اليدوي (aapt2/javac/d8/zipalign/apksigner).
+# عند دفع tag مثل v1.0.1 يُرفق الـAPK بـGitHub Release بنفس الـtag —
+# وهو ما يفحصه التطبيق للتحديث الإجباري (releases/latest).
+#
+# ⚠️ حد التوقيع: لا يوجد secret، فكل بناء يولّد keystore جديداً مؤقتاً.
+# توقيع مختلف = التثبيت فوق النسخة القديمة قد يفشل (لازم إلغاء تثبيت أولاً).
+# الحل الدائم لاحقاً: keystore واحد يُحفظ base64 في secret اسمه
+# EGHATHA_KEYSTORE_B64 (+ EGHATHA_KEYSTORE_PASS) ويُفك هنا قبل البناء —
+# لا تضع مفتاحاً خاصاً داخل ريبو public أبداً.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - ".github/workflows/build-apk.yml"
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # الـrunner فيه Android SDK جاهزاً ($ANDROID_HOME)؛ build.sh يختار
+      # أحدث build-tools وأحدث platform متاحة تلقائياً.
+      - name: Show Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms"
+
+      - name: Restore signing keystore from secret
+        env:
+          KS_B64: ${{ secrets.EGHATHA_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/eghatha.keystore"; echo "keystore restored"; fi
+
+      - name: Build APK (manual pipeline)
+        working-directory: android
+        env:
+          KEYSTORE: ${{ runner.temp }}/eghatha.keystore
+          KEYSTORE_PASS: ${{ secrets.EGHATHA_KEYSTORE_PASS }}
+        run: bash build.sh
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Eghatha-apk
+          path: android/Eghatha.apk
+          if-no-files-found: error
+
+      - name: Attach APK to release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --title "إغاثة $GITHUB_REF_NAME" --notes "إغاثة $GITHUB_REF_NAME"
+          gh release upload "$GITHUB_REF_NAME" android/Eghatha.apk --clobber

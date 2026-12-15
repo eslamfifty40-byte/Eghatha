@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="android:Theme.NoTitleBar">
+        <item name="android:windowBackground">@drawable/window_bg</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:statusBarColor">#7F1D1D</item>
+        <item name="android:navigationBarColor">#7F1D1D</item>
+        <item name="android:windowSplashScreenBackground">#FFF5F5</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_empty</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#FFF5F5</item>
+    </style>
+</resources>

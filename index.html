@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>إغاثة — طلب أقرب عربية طوارئ</title>
+<meta name="theme-color" content="#7f1d1d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff7ed;color:#1c1917;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{min-height:100dvh;display:flex;flex-direction:column}
+header{background:linear-gradient(135deg,#7f1d1d,#dc2626);color:#fff;padding:14px 16px 10px;text-align:center}
+header h1{margin:0;font-size:30px}header p{margin:4px 0 0;font-size:14px;opacity:.95}
+main{flex:1;width:100%;max-width:560px;margin:0 auto;padding:14px 14px 90px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;padding:12px 4px;border:2px solid #dc2626;background:#fff;color:#991b1b;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer}
+.tabs button.on{background:#dc2626;color:#fff}
+.card{background:#fff;border:1px solid #fed7aa;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.card h2{margin:0 0 10px;font-size:20px}
+label{display:block;font-weight:700;margin:10px 0 6px}
+input,select,textarea{width:100%;padding:13px;border:1.5px solid #d6d3d1;border-radius:12px;font-size:17px;background:#fff}
+.btn{display:block;width:100%;padding:15px;border:0;border-radius:14px;background:#dc2626;color:#fff;font-size:18px;font-weight:800;cursor:pointer;margin-top:12px;text-align:center;text-decoration:none}
+.btn.green{background:#15803d}.btn.blue{background:#1d4ed8}.btn.gray{background:#57534e}.btn.orange{background:#ea580c}
+.btn:disabled{opacity:.55}
+.big3{display:grid;grid-template-columns:1fr;gap:12px}
+.big{padding:22px 12px;border:0;border-radius:20px;color:#fff;font-size:24px;font-weight:900;cursor:pointer}
+.big small{display:block;font-size:14px;font-weight:600;opacity:.95;margin-top:4px}
+.big.amb{background:linear-gradient(135deg,#b91c1c,#ef4444)}
+.big.pol{background:linear-gradient(135deg,#1e3a8a,#2563eb)}
+.big.fire{background:linear-gradient(135deg,#9a3412,#f97316)}
+.note{background:#fef3c7;border:1px solid #f59e0b;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.7}
+.ok{background:#dcfce7;border-color:#22c55e}
+.err{background:#fee2e2;border-color:#ef4444}
+canvas.map{width:100%;height:300px;border-radius:16px;border:1px solid #d6d3d1;background:#e7f5e9;display:block}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.status{font-size:19px;font-weight:800;text-align:center;padding:12px;border-radius:14px;background:#ffedd5}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #e7e5e4;padding:8px 4px;text-align:right}
+footer{position:fixed;bottom:0;right:0;left:0;background:#7f1d1d;color:#fff;text-align:center;padding:9px;font-size:13px;z-index:5}
+#updateGate{position:fixed;inset:0;background:rgba(0,0,0,.88);color:#fff;z-index:50;display:none;align-items:center;justify-content:center;padding:20px;text-align:center}
+#alertBox{position:fixed;inset:0;background:rgba(127,29,29,.96);color:#fff;z-index:60;display:none;align-items:center;justify-content:center;padding:20px;text-align:center}
+.hidden{display:none!important}
+.small{font-size:13px;color:#57534e;line-height:1.7}
+</style>
+</head>
+<body>
+<header><h1>🚑 إغاثة</h1><p>اطلب أقرب عربية إسعاف / شرطة / مطافي جنبك</p></header>
+<main>
+  <div class="tabs">
+    <button id="tab-citizen" class="on" onclick="show('citizen')">👤 مواطن</button>
+    <button id="tab-vehicle" onclick="show('vehicle')">🚑 عربية</button>
+    <button id="tab-admin" onclick="show('admin')">🛠️ إدارة</button>
+    <button id="tab-about" onclick="show('about')">ℹ️ عن التطبيق</button>
+  </div>
+  <div id="msg"></div>
+
+  <!-- CITIZEN -->
+  <section id="view-citizen">
+    <div class="card" id="citizen-login">
+      <h2>تسجيل المواطن</h2>
+      <label>رقم الموبايل</label>
+      <input id="phone" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel">
+      <button class="btn" onclick="otpRequest()">ابعت كود التحقق</button>
+      <div id="otp-area" class="hidden">
+        <label>كود التحقق</label>
+        <input id="otp" inputmode="numeric" placeholder="6 أرقام">
+        <button class="btn green" onclick="otpVerify()">تأكيد ودخول</button>
+      </div>
+      <p class="small">نسخة تجريبية للعرض: الكود هيظهر هنا على الشاشة. في التشغيل الرسمي الكود يوصل SMS أو تيليجرام من الجهة المشغّلة.</p>
+    </div>
+
+    <div class="card hidden" id="citizen-home">
+      <h2>اطلب أقرب عربية ليك</h2>
+      <p class="small" id="citizen-who"></p>
+      <label>ملحوظة للعربية (اختياري)</label>
+      <input id="note" placeholder="مثال: حالة تعب شديد / حريق في شقة">
+      <div class="big3" style="margin-top:14px">
+        <button class="big amb" onclick="requestService('ambulance')">🚑 إسعاف<small>أقرب عربية إسعاف متاحة</small></button>
+        <button class="big pol" onclick="requestService('police')">🚓 شرطة<small>أقرب عربية شرطة متاحة</small></button>
+        <button class="big fire" onclick="requestService('fire')">🚒 مطافي<small>أقرب عربية مطافي متاحة</small></button>
+      </div>
+      <button class="btn gray" onclick="logoutCitizen()">تسجيل خروج</button>
+    </div>
+
+    <div class="card hidden" id="citizen-track">
+      <h2>متابعة الطلب</h2>
+      <div class="status" id="track-status">…</div>
+      <p id="track-info" style="line-height:1.9"></p>
+      <canvas class="map" id="citizen-map" width="640" height="420"></canvas>
+      <p class="small">🔴 مكانك &nbsp; 🚑 العربية &nbsp;— الخريطة بتتحدث لحظياً طول ما الإنترنت شغال.</p>
+      <button class="btn orange hidden" id="retry-btn" onclick="retryRequest()">حاول تاني — دور على عربية</button>
+      <button class="btn gray" onclick="cancelRequest()">إلغاء الطلب</button>
+    </div>
+
+    <div class="card">
+      <h2>مفيش إنترنت؟</h2>
+      <p class="small">الطلب اللحظي محتاج إنترنت عندك وعند العربية. بدون إنترنت استخدم الاتصال العادي أو ابعت موقعك SMS:</p>
+      <div class="row">
+        <a class="btn" href="tel:123">📞 إسعاف 123</a>
+        <a class="btn blue" href="tel:122">📞 شرطة 122</a>
+        <a class="btn orange" href="tel:180">📞 مطافي 180</a>
+      </div>
+      <button class="btn gray" onclick="smsLocation()">✉️ إرسال موقعي SMS</button>
+    </div>
+  </section>
+
+  <!-- VEHICLE -->
+  <section id="view-vehicle" class="hidden">
+    <div class="card" id="vehicle-login">
+      <h2>دخول العربية</h2>
+      <label>رقم العربية</label>
+      <input id="plate" placeholder="مثال: إسعاف-101">
+      <label>نوع العربية</label>
+      <select id="vtype">
+        <option value="ambulance">🚑 إسعاف</option>
+        <option value="police">🚓 شرطة</option>
+        <option value="fire">🚒 مطافي</option>
+      </select>
+      <label>كود التفعيل من الإدارة</label>
+      <input id="vcode" inputmode="numeric" placeholder="6 أرقام">
+      <button class="btn" onclick="vehicleLogin()">دخول العربية</button>
+    </div>
+    <div class="card hidden" id="vehicle-home">
+      <h2 id="vehicle-who">العربية</h2>
+      <div class="status" id="vehicle-status">متاح ✅ — موقعك بيتبث لحظياً</div>
+      <div class="row">
+        <button class="btn green" onclick="setVehicleStatus('available')">✅ متاح</button>
+        <button class="btn gray" onclick="setVehicleStatus('offline')">⛔ غير متاح</button>
+      </div>
+      <div id="vehicle-request" class="hidden">
+        <h2 style="margin-top:18px">📍 طلب جديد</h2>
+        <p id="vreq-info" style="line-height:1.9"></p>
+        <canvas class="map" id="vehicle-map" width="640" height="420"></canvas>
+        <div class="row" id="vreq-actions">
+          <button class="btn green" onclick="respond(true)">✅ قبول</button>
+          <button class="btn" onclick="respond(false)">❌ رفض</button>
+        </div>
+        <div class="hidden" id="vreq-progress">
+          <a class="btn blue" id="nav-link" target="_blank" rel="noopener">🧭 ملاحة لموقع المواطن</a>
+          <button class="btn orange" onclick="progress('enroute')">🚑 أنا في الطريق</button>
+          <button class="btn green" onclick="progress('arrived')">📍 وصلت</button>
+          <button class="btn gray" onclick="progress('done')">✔️ خلصت المهمة</button>
+        </div>
+      </div>
+      <button class="btn gray" onclick="logoutVehicle()">تسجيل خروج العربية</button>
+    </div>
+  </section>
+
+  <!-- ADMIN -->
+  <section id="view-admin" class="hidden">
+    <div class="card" id="admin-login">
+      <h2>دخول الإدارة</h2>
+      <label>كلمة سر الإدارة</label>
+      <input id="admin-pass" type="password">
+      <button class="btn" onclick="adminLogin()">دخول</button>
+    </div>
+    <div class="hidden" id="admin-home">
+      <div class="card">
+        <h2>اعتماد عربية جديدة</h2>
+        <label>رقم العربية</label><input id="new-plate" placeholder="مثال: إسعاف-101">
+        <label>النوع</label>
+        <select id="new-type"><option value="ambulance">🚑 إسعاف</option><option value="police">🚓 شرطة</option><option value="fire">🚒 مطافي</option></select>
+        <button class="btn green" onclick="adminCreateVehicle()">اعتماد + توليد كود تفعيل</button>
+        <div id="new-code"></div>
+      </div>
+      <div class="card"><h2>إحصائيات</h2><div id="admin-stats"></div>
+        <canvas class="map" id="admin-map" width="640" height="420"></canvas>
+        <p class="small">🚑 العربيات &nbsp; 🔴 الطلبات النشطة</p>
+        <button class="btn blue" onclick="adminList()">🔄 تحديث</button>
+      </div>
+      <div class="card"><h2>العربيات</h2><div id="admin-vehicles"></div></div>
+      <div class="card"><h2>آخر الطلبات</h2><div id="admin-requests"></div></div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="view-about" class="hidden">
+    <div class="card">
+      <h2>عن تطبيق إغاثة</h2>
+      <p style="line-height:1.9">دي <b>نسخة تجريبية للعرض</b> على الجهات المختصة (إسعاف / شرطة / مطافي). التطبيق <b>مش مرتبط رسمياً بأي جهة</b>، والتشغيل الرسمي محتاج موافقة واعتماد الجهات دي وربط عربياتها الحقيقية.</p>
+      <p style="line-height:1.9"><b>لازم إنترنت عند الطرفين</b> (المواطن والعربية) عشان الطلب والإشعار والموقع يوصلوا لحظياً. بدون إنترنت مفيش طلب لحظي، والبديل هو مكالمة الطوارئ العادية (إسعاف 123 — شرطة 122 — مطافي 180) أو إرسال الموقع SMS من الزرار الموجود في صفحة المواطن.</p>
+      <p style="line-height:1.9">في حالة خطر حقيقي دلوقتي: اتصل برقم الطوارئ الرسمي فوراً، ما تعتمدش على النسخة التجريبية دي.</p>
+    </div>
+  </section>
+</main>
+<footer>إغاثة v<span id="ver">1.0.0</span> — نسخة تجريبية للعرض</footer>
+
+<div id="updateGate"><div>
+  <h2>في تحديث جديد إجباري</h2><p>لازم تحدّث التطبيق عشان تكمل.</p>
+  <a class="btn green" id="update-link" href="#">⬇️ تحديث دلوقتي</a>
+</div></div>
+
+<div id="alertBox"><div>
+  <h1 style="font-size:42px">🚨 طلب طوارئ جديد</h1>
+  <p id="alert-text" style="font-size:20px;line-height:1.8"></p>
+  <button class="btn green" onclick="closeAlert()">شفت الطلب ✅</button>
+</div></div>
+
+<script>
+const API="https://wqfoeyxwofkabcpdvzzb.supabase.co/functions/v1/eghatha-api";
+const APP_VERSION="1.0.0";
+const TYPES={ambulance:"🚑 إسعاف",police:"🚓 شرطة",fire:"🚒 مطافي"};
+const STATUS={searching:"🔎 بندور على أقرب عربية…",assigned:"📨 الطلب وصل للعربية، مستنيين قبولها…",
+ accepted:"✅ العربية قبلت الطلب",enroute:"🚑 العربية في الطريق ليك",arrived:"📍 العربية وصلت",
+ done:"✔️ المهمة خلصت",cancelled:"❌ الطلب اتلغى",no_vehicle:"⚠️ مفيش عربية متاحة قريبة دلوقتي"};
+let citizen=JSON.parse(localStorage.getItem("eghatha_citizen")||"null");
+let vehicle=JSON.parse(localStorage.getItem("eghatha_vehicle")||"null");
+let adminToken=localStorage.getItem("eghatha_admin")||"";
+let myPos=null, vehiclePos=null, currentRequest=null, vehicleRequest=null, vehicleWantedStatus="available";
+let alertedRequestId=null, audioCtx=null;
+
+function msg(t,cls=""){document.getElementById("msg").innerHTML=t?`<div class="note ${cls}" style="margin-bottom:12px">${t}</div>`:"";window.scrollTo({top:0,behavior:"smooth"})}
+function show(v){["citizen","vehicle","admin","about"].forEach(x=>{
+  document.getElementById("view-"+x).classList.toggle("hidden",x!==v);
+  document.getElementById("tab-"+x).classList.toggle("on",x===v);});}
+async function api(body){const r=await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({ok:false,error:"الخادم ما ردش"}));if(!d.ok)throw new Error(d.error||"حصلت مشكلة");return d}
+function getPos(){return new Promise((res,rej)=>{
+  if(!navigator.geolocation)return rej(new Error("المتصفح مش داعم تحديد الموقع"));
+  navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude}),
+    ()=>rej(new Error("لازم تسمح بتحديد الموقع GPS")),{enableHighAccuracy:true,timeout:15000,maximumAge:5000});})}
+function watchPos(cb){if(navigator.geolocation)navigator.geolocation.watchPosition(
+  p=>cb({lat:p.coords.latitude,lng:p.coords.longitude}),()=>{},{enableHighAccuracy:true,maximumAge:3000});}
+
+/* ---- map (self-drawn live tracking, no external tiles) ---- */
+function drawMap(id,points){
+  const c=document.getElementById(id);if(!c)return;const x=c.getContext("2d");
+  x.clearRect(0,0,c.width,c.height);
+  x.fillStyle="#e7f5e9";x.fillRect(0,0,c.width,c.height);
+  x.strokeStyle="#c8e6c9";x.lineWidth=1;
+  for(let i=0;i<c.width;i+=40){x.beginPath();x.moveTo(i,0);x.lineTo(i,c.height);x.stroke()}
+  for(let i=0;i<c.height;i+=40){x.beginPath();x.moveTo(0,i);x.lineTo(c.width,i);x.stroke()}
+  const pts=points.filter(p=>p&&p.lat!=null);if(!pts.length){
+    x.fillStyle="#57534e";x.font="22px sans-serif";x.textAlign="center";
+    x.fillText("مستنيين إشارة الموقع GPS…",c.width/2,c.height/2);return}
+  let minLat=Math.min(...pts.map(p=>p.lat)),maxLat=Math.max(...pts.map(p=>p.lat));
+  let minLng=Math.min(...pts.map(p=>p.lng)),maxLng=Math.max(...pts.map(p=>p.lng));
+  const padLat=Math.max((maxLat-minLat)*0.25,0.002),padLng=Math.max((maxLng-minLng)*0.25,0.002);
+  minLat-=padLat;maxLat+=padLat;minLng-=padLng;maxLng+=padLng;
+  const X=lng=>40+(lng-minLng)/(maxLng-minLng)*(c.width-80);
+  const Y=lat=>c.height-40-(lat-minLat)/(maxLat-minLat)*(c.height-80);
+  if(pts.length>1){x.strokeStyle="#dc2626";x.lineWidth=4;x.setLineDash([10,8]);x.beginPath();
+    pts.forEach((p,i)=>i?x.lineTo(X(p.lng),Y(p.lat)):x.moveTo(X(p.lng),Y(p.lat)));x.stroke();x.setLineDash([])}
+  pts.forEach(p=>{x.font="34px sans-serif";x.textAlign="center";x.fillText(p.icon,X(p.lng),Y(p.lat)+12);
+    if(p.label){x.font="bold 17px sans-serif";x.fillStyle="#1c1917";x.fillText(p.label,X(p.lng),Y(p.lat)+38)}});
+}
+function distText(m){if(m==null)return"";return m<1000?`المسافة حوالي ${m} متر`:`المسافة حوالي ${(m/1000).toFixed(1)} كم`}
+
+/* ---- citizen ---- */
+function refreshCitizen(){
+  document.getElementById("citizen-login").classList.toggle("hidden",!!citizen);
+  document.getElementById("citizen-home").classList.toggle("hidden",!citizen||!!currentRequest);
+  document.getElementById("citizen-track").classList.toggle("hidden",!currentRequest);
+  if(citizen)document.getElementById("citizen-who").textContent="مسجل برقم: "+citizen.phone;
+}
+async function otpRequest(){try{msg("بنبعت الكود…");
+  const d=await api({action:"otp_request",phone:document.getElementById("phone").value});
+  document.getElementById("otp-area").classList.remove("hidden");
+  document.getElementById("otp").value=d.demo_code||"";
+  msg(`كود التحقق التجريبي: <b style="font-size:22px">${d.demo_code}</b><br>في التشغيل الرسمي الكود يوصل SMS/تيليجرام.`,"ok");
+}catch(e){msg(e.message,"err")}}
+async function otpVerify(){try{
+  const d=await api({action:"otp_verify",phone:document.getElementById("phone").value,code:document.getElementById("otp").value});
+  citizen={token:d.token,phone:d.phone};localStorage.setItem("eghatha_citizen",JSON.stringify(citizen));
+  msg("تم التسجيل ✅ اختار الخدمة اللي محتاجها","ok");refreshCitizen();
+}catch(e){msg(e.message,"err")}}
+function logoutCitizen(){citizen=null;currentRequest=null;localStorage.removeItem("eghatha_citizen");refreshCitizen()}
+async function requestService(type){try{msg("بنحدد موقعك وبندور على أقرب عربية…");
+  myPos=await getPos();
+  const d=await api({action:"citizen_request",token:citizen.token,type,lat:myPos.lat,lng:myPos.lng,
+    note:document.getElementById("note").value});
+  currentRequest=d.request;msg("","");refreshCitizen();renderTrack();
+}catch(e){msg(e.message+"<br>لو مفيش إنترنت أو GPS، اتصل بالطوارئ من الأزرار اللي تحت.","err")}}
+function renderTrack(){if(!currentRequest)return;const r=currentRequest;
+  document.getElementById("track-status").textContent=STATUS[r.status]||r.status;
+  document.getElementById("retry-btn").classList.toggle("hidden",r.status!=="no_vehicle");
+  document.getElementById("track-info").innerHTML=
+    `الخدمة: <b>${TYPES[r.type]}</b>`+(r.vehicle?`<br>العربية: <b>${r.vehicle.plate}</b><br>${distText(r.vehicle.distance_m)}`:"");
+  drawMap("citizen-map",[{lat:r.lat,lng:r.lng,icon:"🔴",label:"مكانك"},
+    r.vehicle&&r.vehicle.lat!=null?{lat:r.vehicle.lat,lng:r.vehicle.lng,icon:"🚑",label:r.vehicle.plate}:null]);
+  if(["done","cancelled"].includes(r.status)){setTimeout(()=>{currentRequest=null;refreshCitizen()},4000)}
+}
+async function pollCitizen(){if(!citizen||!currentRequest)return;
+  if(["done","cancelled"].includes(currentRequest.status))return;
+  try{const d=await api({action:"citizen_status",token:citizen.token,request_id:currentRequest.id});
+    currentRequest=d.request;renderTrack();}catch(e){}}
+async function retryRequest(){try{const d=await api({action:"citizen_retry",token:citizen.token,request_id:currentRequest.id});
+  currentRequest=d.request;renderTrack()}catch(e){msg(e.message,"err")}}
+async function cancelRequest(){try{const d=await api({action:"citizen_cancel",token:citizen.token,request_id:currentRequest.id});
+  currentRequest=d.request;renderTrack()}catch(e){msg(e.message,"err")}}
+async function smsLocation(){try{const p=myPos||await getPos();myPos=p;
+  location.href="sms:?body="+encodeURIComponent("أنا محتاج مساعدة، موقعي: https://maps.google.com/?q="+p.lat+","+p.lng);
+}catch(e){msg(e.message,"err")}}
+
+/* ---- vehicle ---- */
+function refreshVehicle(){
+  document.getElementById("vehicle-login").classList.toggle("hidden",!!vehicle);
+  document.getElementById("vehicle-home").classList.toggle("hidden",!vehicle);
+  if(vehicle)document.getElementById("vehicle-who").textContent=TYPES[vehicle.type]+" — عربية "+vehicle.plate;
+}
+async function vehicleLogin(){try{
+  const d=await api({action:"vehicle_login",plate:document.getElementById("plate").value,
+    type:document.getElementById("vtype").value,code:document.getElementById("vcode").value});
+  vehicle={token:d.token,plate:d.plate,type:d.type};localStorage.setItem("eghatha_vehicle",JSON.stringify(vehicle));
+  msg("العربية دخلت ومتاحة ✅ اسمح بالموقع عشان الطلبات توصلك","ok");refreshVehicle();heartbeat();
+}catch(e){msg(e.message,"err")}}
+function logoutVehicle(){vehicle=null;vehicleRequest=null;localStorage.removeItem("eghatha_vehicle");refreshVehicle()}
+function setVehicleStatus(s){vehicleWantedStatus=s;heartbeat()}
+function siren(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  for(let i=0;i<6;i++){const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.connect(g);g.connect(audioCtx.destination);o.type="sine";
+    o.frequency.value=i%2?880:1320;g.gain.value=0.25;
+    o.start(audioCtx.currentTime+i*0.35);o.stop(audioCtx.currentTime+i*0.35+0.32);}
+}catch(e){}
+  if(navigator.vibrate)navigator.vibrate([400,150,400,150,600]);
+  if(window.Notification&&Notification.permission==="granted")
+    new Notification("🚨 طلب طوارئ جديد — إغاثة",{body:"في طلب قريب منك، افتح التطبيق فوراً"});}
+function closeAlert(){document.getElementById("alertBox").style.display="none"}
+async function heartbeat(){if(!vehicle)return;
+  try{const d=await api({action:"vehicle_heartbeat",token:vehicle.token,
+      lat:vehiclePos?.lat,lng:vehiclePos?.lng,status:vehicleWantedStatus});
+    document.getElementById("vehicle-status").textContent=
+      d.vehicle.status==="available"?"متاح ✅ — موقعك بيتبث لحظياً":
+      d.vehicle.status==="busy"?"مشغول في مهمة 🚑":"غير متاح ⛔";
+    vehicleRequest=d.request;renderVehicleRequest();
+  }catch(e){}}
+function renderVehicleRequest(){const box=document.getElementById("vehicle-request");
+  if(!vehicleRequest){box.classList.add("hidden");return}
+  box.classList.remove("hidden");const r=vehicleRequest;
+  document.getElementById("vreq-info").innerHTML=
+    `الخدمة: <b>${TYPES[r.type]}</b><br>رقم المواطن: <b dir="ltr">${r.phone}</b>`+
+    (r.note?`<br>ملحوظة: ${r.note}`:"")+
+    (r.vehicle?`<br>${distText(r.vehicle.distance_m)}`:"")+
+    `<br>الحالة: <b>${STATUS[r.status]||r.status}</b>`;
+  drawMap("vehicle-map",[vehiclePos?{...vehiclePos,icon:"🚑",label:"عربيتك"}:null,
+    {lat:r.lat,lng:r.lng,icon:"🔴",label:"المواطن"}]);
+  document.getElementById("nav-link").href=`https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}`;
+  const assigned=r.status==="assigned";
+  document.getElementById("vreq-actions").classList.toggle("hidden",!assigned);
+  document.getElementById("vreq-progress").classList.toggle("hidden",assigned);
+  if(assigned&&alertedRequestId!==r.id){alertedRequestId=r.id;siren();
+    document.getElementById("alert-text").innerHTML=
+      `${TYPES[r.type]}<br>المواطن على بعد ${r.vehicle?distText(r.vehicle.distance_m).replace("المسافة حوالي ",""):"؟"}`+
+      (r.note?`<br>${r.note}`:"");
+    document.getElementById("alertBox").style.display="flex";}
+}
+async function respond(accept){try{await api({action:"vehicle_respond",token:vehicle.token,
+  request_id:vehicleRequest.id,accept});closeAlert();heartbeat()}catch(e){msg(e.message,"err")}}
+async function progress(status){try{await api({action:"vehicle_progress",token:vehicle.token,
+  request_id:vehicleRequest.id,status});heartbeat()}catch(e){msg(e.message,"err")}}
+
+/* ---- admin ---- */
+async function adminLogin(){try{const d=await api({action:"admin_login",
+  password:document.getElementById("admin-pass").value});
+  adminToken=d.token;localStorage.setItem("eghatha_admin",adminToken);
+  document.getElementById("admin-login").classList.add("hidden");
+  document.getElementById("admin-home").classList.remove("hidden");adminList();
+}catch(e){msg(e.message,"err")}}
+async function adminCreateVehicle(){try{const d=await api({action:"admin_create_vehicle",token:adminToken,
+  plate:document.getElementById("new-plate").value,type:document.getElementById("new-type").value});
+  document.getElementById("new-code").innerHTML=
+    `<div class="note ok" style="margin-top:12px">العربية <b>${d.vehicle.plate}</b> (${TYPES[d.vehicle.type]}) اتعتمدت ✅<br>
+     كود التفعيل: <b style="font-size:24px">${d.activation_code}</b><br>ادّي الكود ده للسائق يدخله في وضع «عربية».</div>`;
+  adminList();}catch(e){msg(e.message,"err")}}
+async function adminToggle(id,approved){try{await api({action:"admin_toggle_vehicle",token:adminToken,id,approved});adminList()}catch(e){msg(e.message,"err")}}
+async function adminList(){if(!adminToken)return;try{const d=await api({action:"admin_list",token:adminToken});
+  document.getElementById("admin-login").classList.add("hidden");
+  document.getElementById("admin-home").classList.remove("hidden");
+  const s=d.stats;
+  document.getElementById("admin-stats").innerHTML=
+    `<table><tr><td>العربيات المعتمدة</td><td><b>${s.vehicles}</b></td></tr>
+     <tr><td>متاحة دلوقتي</td><td><b>${s.available}</b></td></tr>
+     <tr><td>طلبات نشطة</td><td><b>${s.requests_active}</b></td></tr>
+     <tr><td>طلبات خلصت</td><td><b>${s.requests_done}</b></td></tr></table>`;
+  document.getElementById("admin-vehicles").innerHTML=d.vehicles.length?
+    "<table><tr><th>العربية</th><th>النوع</th><th>الحالة</th><th></th></tr>"+
+    d.vehicles.map(v=>`<tr><td>${v.plate}</td><td>${TYPES[v.type]}</td><td>${v.approved?v.status:"موقوفة"}</td>
+      <td><button onclick="adminToggle('${v.id}',${!v.approved})">${v.approved?"إيقاف":"اعتماد"}</button></td></tr>`).join("")+"</table>"
+    :"<p class='small'>مفيش عربيات لسه</p>";
+  document.getElementById("admin-requests").innerHTML=d.requests.length?
+    "<table><tr><th>الخدمة</th><th>الحالة</th><th>الوقت</th></tr>"+
+    d.requests.slice(0,15).map(r=>`<tr><td>${TYPES[r.type]}</td><td>${STATUS[r.status]||r.status}</td>
+      <td>${new Date(r.created_at).toLocaleTimeString("ar-EG")}</td></tr>`).join("")+"</table>"
+    :"<p class='small'>مفيش طلبات لسه</p>";
+  drawMap("admin-map",[
+    ...d.vehicles.filter(v=>v.lat!=null).map(v=>({lat:v.lat,lng:v.lng,icon:"🚑",label:v.plate})),
+    ...d.requests.filter(r=>!["done","cancelled"].includes(r.status)).map(r=>({lat:r.lat,lng:r.lng,icon:"🔴",label:"طلب"}))]);
+}catch(e){}}
+
+/* ---- boot ---- */
+document.getElementById("ver").textContent=APP_VERSION;
+refreshCitizen();refreshVehicle();if(adminToken)adminList();
+watchPos(p=>{myPos=p;if(vehicle)vehiclePos=p});
+if(vehicle)heartbeat();
+setInterval(()=>{pollCitizen();heartbeat()},2500);
+setInterval(()=>{if(adminToken&&!document.getElementById("view-admin").classList.contains("hidden"))adminList()},8000);
+if(window.Notification&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});
+api({action:"version"}).then(d=>{
+  if(d.version&&d.version!==APP_VERSION){
+    const link=document.getElementById("update-link");
+    link.href=/Android/i.test(navigator.userAgent)?d.apk_url:location.pathname+"?v="+d.version;
+    document.getElementById("updateGate").style.display="flex";}
+}).catch(()=>{});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
