@@ -51,7 +51,7 @@ import org.json.JSONObject;
  */
 public class MainActivity extends Activity {
     private static final String HOME = "https://eghatha-app.pages.dev/";
-    private static final String VERSION = "1.0.0";
+    private static final String VERSION = "1.0.1";
     private static final String UPDATE_API =
         "https://api.github.com/repos/eslamfifty40-byte/Eghatha/releases/latest";
     private static final int REQ_LOCATION = 1;

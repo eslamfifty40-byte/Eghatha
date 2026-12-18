@@ -2,8 +2,10 @@
 import base64,hashlib,json,subprocess,sys,pathlib
 ROOT=pathlib.Path("/home/hatch/workspace/eghatha")
 FILES={"/index.html":"index.html","/manifest.webmanifest":"manifest.webmanifest","/sw.js":"sw.js",
- "/icon-192.png":"icon-192.png","/icon-512.png":"icon-512.png"}
-CT={".html":"text/html",".webmanifest":"application/manifest+json",".js":"application/javascript",".png":"image/png"}
+ "/icon-192.png":"icon-192.png","/icon-512.png":"icon-512.png",
+ "/icon-maskable-512.png":"icon-maskable-512.png","/apple-touch-icon.png":"apple-touch-icon.png",
+ "/favicon-32.png":"favicon-32.png","/favicon.ico":"favicon.ico"}
+CT={".html":"text/html",".webmanifest":"application/manifest+json",".js":"application/javascript",".png":"image/png",".ico":"image/x-icon"}
 assets={}
 for path,name in FILES.items():
     data=(ROOT/name).read_bytes()

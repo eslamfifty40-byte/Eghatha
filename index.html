@@ -6,7 +6,10 @@
 <title>إغاثة — طلب أقرب عربية طوارئ</title>
 <meta name="theme-color" content="#7f1d1d">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff7ed;color:#1c1917;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 body{min-height:100dvh;display:flex;flex-direction:column}
@@ -183,7 +186,7 @@ footer{position:fixed;bottom:0;right:0;left:0;background:#7f1d1d;color:#fff;text
     </div>
   </section>
 </main>
-<footer>إغاثة v<span id="ver">1.0.0</span> — نسخة تجريبية للعرض</footer>
+<footer>إغاثة v<span id="ver">1.0.1</span> — نسخة تجريبية للعرض</footer>
 
 <div id="updateGate"><div>
   <h2>في تحديث جديد إجباري</h2><p>لازم تحدّث التطبيق عشان تكمل.</p>
@@ -198,7 +201,7 @@ footer{position:fixed;bottom:0;right:0;left:0;background:#7f1d1d;color:#fff;text
 
 <script>
 const API="https://wqfoeyxwofkabcpdvzzb.supabase.co/functions/v1/eghatha-api";
-const APP_VERSION="1.0.0";
+const APP_VERSION="1.0.1";
 const TYPES={ambulance:"🚑 إسعاف",police:"🚓 شرطة",fire:"🚒 مطافي"};
 const STATUS={searching:"🔎 بندور على أقرب عربية…",assigned:"📨 الطلب وصل للعربية، مستنيين قبولها…",
  accepted:"✅ العربية قبلت الطلب",enroute:"🚑 العربية في الطريق ليك",arrived:"📍 العربية وصلت",

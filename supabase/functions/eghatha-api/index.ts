@@ -3,8 +3,8 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const VERSION = "1.0.0";
-const APK_URL = "https://github.com/eslamfifty40-byte/Eghatha/releases/download/v1.0.0/Eghatha.apk";
+const VERSION = "1.0.1";
+const APK_URL = "https://github.com/eslamfifty40-byte/Eghatha/releases/download/v1.0.1/Eghatha.apk";
 const FRESH_MS = 10 * 60 * 1000;      // vehicle location freshness for assignment
 const ASSIGN_TIMEOUT_MS = 120 * 1000; // unanswered assignment is re-routed
 
